@@ -1,0 +1,46 @@
+open Iter
+
+module List_iterator (T : Iter.ElementType)
+	(*: Iter.BidirectionalIterator*)
+	= struct
+	  module Element = T
+	  type element_t = Element.t
+	  module Distance = Iter.Distance
+	  type distance_t = Distance.t
+
+	  type t = { skip : element_t list ref; l : element_t list ref }
+
+	  let equal x y = !(x.l) = !(y.l)
+	  let succ x =
+	    {
+	    skip = ref (List.hd !(x.l) :: !(x.skip));
+	    l = ref (List.tl !(x.l))
+	    }
+	  let pred x =
+	    {
+	    l = ref (List.hd !(x.skip) :: !(x.l));
+	    skip = ref (List.tl !(x.skip))
+	    }
+	  let source x = List.hd !(x.l)
+	  let sink x v = x.l := v :: (List.tl !(x.l))
+	  let advance f n =
+	    let f = ref f in
+	    let n = ref n in
+	    while Distance.count_down n do
+	      f := succ !f
+	    done;
+	    !f
+
+	  let distance f l =
+	    let f = ref f in
+	    let n = ref (Distance.zero) in
+	    while not (equal !f l) do
+	      n := Distance.succ !n
+	    done;
+	    !n
+
+	  let start l = { skip = ref []; l = ref l }
+	  let stop l = { skip = ref (List.rev l); l = ref [] }
+
+	end
+
